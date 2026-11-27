@@ -1,6 +1,8 @@
 // src/main/java/com/example/inventory/presentation/controller/AdminEquipmentUnitController.java
 package com.example.inventory.presentation.controller;
 
+import java.util.List;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -12,7 +14,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.inventory.application.dto.AdminItemUnitsDto;
+import com.example.inventory.application.dto.AdminUnitDto;
 import com.example.inventory.application.service.ItemService;
+import com.example.inventory.domain.model.Item;
 import com.example.inventory.presentation.form.UnitForm;
 
 import lombok.RequiredArgsConstructor;
@@ -25,7 +30,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/admin/items/{id}/units")
 @RequiredArgsConstructor
 public class AdminEquipmentUnitController {
-    
+
     private final ItemService itemService;
 
     /**
@@ -37,11 +42,11 @@ public class AdminEquipmentUnitController {
      */
     @GetMapping
     public String units(@PathVariable Long id, Model model) {
-        // 親となる品目（Item）の情報を取得し、画面へ渡す
-        model.addAttribute("item", itemService.getItem(id));
+        // 親品目および配下個体を表示用DTOへ変換して画面へ渡す
+        model.addAttribute("item", toAdminItemUnitsDto(itemService.getItem(id)));
         // 個体追加用の空フォームをセットする
         model.addAttribute("unitForm", new UnitForm());
-        
+
         return "admin_item_units";
     }
 
@@ -58,26 +63,38 @@ public class AdminEquipmentUnitController {
      */
     @PostMapping
     public String addUnit(
-            @PathVariable Long id, 
-            @Validated @ModelAttribute UnitForm form, 
-            BindingResult result, 
-            Model model, 
+            @PathVariable Long id,
+            @Validated @ModelAttribute UnitForm form,
+            BindingResult result,
+            Model model,
             RedirectAttributes redirectAttributes) {
-        
+
         // 入力値にエラー（未入力など）がある場合は、必要な情報を再セットして元の画面を返す
         if (result.hasErrors()) {
-            model.addAttribute("item", itemService.getItem(id));
+            model.addAttribute("item", toAdminItemUnitsDto(itemService.getItem(id)));
             return "admin_item_units";
         }
-        
+
         // サービス層のメソッドを呼び出し、新しい個体をデータベースへ登録
         // ※管理番号の重複登録（一意制約違反）が発生した場合は、GlobalExceptionHandlerで一括捕捉されます
         itemService.addEquipmentUnit(id, form.getManagementCode());
-        
+
         // 追加した管理番号を含めて完了メッセージをセット
         redirectAttributes.addFlashAttribute("successMessage", "個体（管理番号: " + form.getManagementCode() + "）を追加しました");
-        
+
         // 処理後は、現在の品目IDを持つ個体管理画面へリダイレクトして再表示
         return "redirect:/admin/items/" + id + "/units";
+    }
+
+    private AdminItemUnitsDto toAdminItemUnitsDto(Item item) {
+        List<AdminUnitDto> units = item.getEquipmentUnits() == null
+                ? List.of()
+                : item.getEquipmentUnits().stream()
+                        .map(u -> new AdminUnitDto(
+                                u.getId(),
+                                u.getManagementCode(),
+                                u.getStatus().name()))
+                        .toList();
+        return new AdminItemUnitsDto(item.getId(), item.getName(), item.getCategory(), units);
     }
 }

@@ -16,8 +16,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.inventory.application.dto.AdminItemListDto;
+import com.example.inventory.application.dto.ItemAdjustViewDto;
 import com.example.inventory.application.dto.ItemSaveDto;
 import com.example.inventory.application.service.ItemService;
+import com.example.inventory.domain.model.EquipmentStatus;
 import com.example.inventory.domain.model.Item;
 import com.example.inventory.presentation.form.ItemAdjustForm;
 import com.example.inventory.presentation.form.ItemForm;
@@ -32,11 +35,12 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/admin/items")
 @RequiredArgsConstructor
 public class AdminItemController {
-    
+
     private final ItemService itemService;
 
     /**
      * 登録済みの物品（品目）一覧画面を表示します。
+     * Entityを直接Viewへ渡さず、AdminItemListDtoへ変換して渡します。
      *
      * @param pageable ページネーション情報（デフォルト1ページ15件、ID昇順）
      * @param model ビューへ渡すデータモデル
@@ -45,9 +49,24 @@ public class AdminItemController {
     @GetMapping
     public String items(@PageableDefault(size = 15, sort = "id") Pageable pageable, Model model) {
         // 管理者画面では全件表示するため、検索キーワードにはnullを渡す
-        Page<Item> itemPage = itemService.searchItems(null, pageable);
+        Page<AdminItemListDto> itemPage = itemService.searchItems(null, pageable)
+                .map(item -> {
+                    long availableUnitCount = item.getEquipmentUnits() == null
+                            ? 0L
+                            : item.getEquipmentUnits().stream()
+                                    .filter(u -> u.getStatus() == EquipmentStatus.AVAILABLE)
+                                    .count();
+                    return new AdminItemListDto(
+                            item.getId(),
+                            item.getName(),
+                            item.getCategory(),
+                            item.getItemType().name(),
+                            item.getStockQuantity(),
+                            item.getSafeStockCount(),
+                            availableUnitCount);
+                });
         model.addAttribute("itemPage", itemPage);
-        
+
         return "admin_items";
     }
 
@@ -75,26 +94,25 @@ public class AdminItemController {
      */
     @PostMapping("/new")
     public String createItem(
-            @Validated @ModelAttribute ItemForm form, 
-            BindingResult result, 
-            Model model, 
+            @Validated @ModelAttribute ItemForm form,
+            BindingResult result,
+            Model model,
             RedirectAttributes redirectAttributes) {
-        
+
         if (result.hasErrors()) {
             return "admin_item_form";
         }
-        
+
         // Entityを直接操作せず、安全にデータを受け渡すためのDTOへ詰め替える
         ItemSaveDto dto = new ItemSaveDto(
-            form.getName(), 
-            form.getCategory(), 
-            form.getItemType(),
-            form.getSafeStockCount(), 
-            form.getStockQuantity(),
-            form.getRentalPeriodValue(), 
-            form.getRentalPeriodUnit()
-        );
-        
+                form.getName(),
+                form.getCategory(),
+                form.getItemType(),
+                form.getSafeStockCount(),
+                form.getStockQuantity(),
+                form.getRentalPeriodValue(),
+                form.getRentalPeriodUnit());
+
         try {
             itemService.saveItem(dto);
         } catch (DataIntegrityViolationException e) {
@@ -107,7 +125,7 @@ public class AdminItemController {
             }
             return "admin_item_form";
         }
-        
+
         redirectAttributes.addFlashAttribute("successMessage", "品目「" + form.getName() + "」を登録しました");
         return "redirect:/admin/items";
     }
@@ -125,7 +143,7 @@ public class AdminItemController {
         // メッセージ表示用のため、削除実行前に品名を取得しておく
         String itemName = itemService.getItem(id).getName();
         itemService.deleteItem(id);
-        
+
         redirectAttributes.addFlashAttribute("successMessage", "品目「" + itemName + "」を削除しました");
         return "redirect:/admin/items";
     }
@@ -140,14 +158,14 @@ public class AdminItemController {
     @GetMapping("/{id}/adjust")
     public String adjustStockForm(@PathVariable Long id, Model model) {
         Item item = itemService.getItem(id);
-        model.addAttribute("item", item);
-        
+        model.addAttribute("item", toItemAdjustViewDto(item));
+
         // フォームに現在の在庫数とデータバージョン（排他制御用）をセットして画面へ渡す
         ItemAdjustForm form = new ItemAdjustForm();
         form.setStockQuantity(item.getStockQuantity());
         form.setVersion(item.getVersion());
         model.addAttribute("adjustForm", form);
-        
+
         return "admin_item_adjust";
     }
 
@@ -163,23 +181,27 @@ public class AdminItemController {
      */
     @PostMapping("/{id}/adjust")
     public String adjustStock(
-            @PathVariable Long id, 
-            @Validated @ModelAttribute ItemAdjustForm form, 
-            BindingResult result, 
-            Model model, 
+            @PathVariable Long id,
+            @Validated @ModelAttribute("adjustForm") ItemAdjustForm form,
+            BindingResult result,
+            Model model,
             RedirectAttributes redirectAttributes) {
-        
+
         if (result.hasErrors()) {
-            model.addAttribute("item", itemService.getItem(id));
+            model.addAttribute("item", toItemAdjustViewDto(itemService.getItem(id)));
             return "admin_item_adjust";
         }
-        
+
         // メッセージ表示用のため、更新実行前に品名を取得しておく
         String itemName = itemService.getItem(id).getName();
         // サービス層のメソッドを呼び出し。他者が先に更新していた場合はここで楽観的ロック例外が発生する
         itemService.adjustStock(id, form.getStockQuantity(), form.getVersion());
-        
+
         redirectAttributes.addFlashAttribute("successMessage", "品目「" + itemName + "」の在庫数を更新しました");
         return "redirect:/admin/items";
+    }
+
+    private ItemAdjustViewDto toItemAdjustViewDto(Item item) {
+        return new ItemAdjustViewDto(item.getId(), item.getName(), item.getSafeStockCount());
     }
 }

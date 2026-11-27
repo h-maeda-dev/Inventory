@@ -22,7 +22,7 @@
                     <form th:action="@{/admin/items/{id}/units(id=${item.id})}" method="post" th:object="${unitForm}">
                         <div class="mb-3">
                             <label for="managementCode" class="form-label">管理番号 <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" th:classappend="${#fields.hasErrors('managementCode')} ? 'is-invalid' : ''" 
+                            <input type="text" class="form-control" th:classappend="${#fields.hasErrors('managementCode')} ? 'is-invalid' : ''"
                                    id="managementCode" th:field="*{managementCode}" placeholder="例: PC-2026-001">
                             <div class="invalid-feedback" th:if="${#fields.hasErrors('managementCode')}" th:errors="*{managementCode}"></div>
                             <div class="form-text text-muted">※システム内で一意の番号を入力してください。</div>
@@ -33,7 +33,7 @@
                     </form>
                 </div>
             </div>
-            
+
             <div class="card shadow-sm border-0 mt-3">
                 <div class="card-body bg-light">
                     <h6 class="text-muted mb-2">品目情報</h6>
@@ -65,10 +65,10 @@
                                 <td th:text="${unit.id}"></td>
                                 <td class="fw-bold" th:text="${unit.managementCode}"></td>
                                 <td>
-                                    <span th:if="${unit.status.name() == 'AVAILABLE'}" class="badge bg-success">貸出可能</span>
-                                    <span th:if="${unit.status.name() == 'RESERVED'}" class="badge bg-warning text-dark">仮押さえ中 (申請中)</span>
-                                    <span th:if="${unit.status.name() == 'IN_USE'}" class="badge bg-danger">貸出中</span>
-                                    <span th:if="${unit.status.name() == 'DISPOSED'}" class="badge bg-secondary">廃棄・紛失</span>
+                                    <span th:if="${unit.status == 'AVAILABLE'}" class="badge bg-success">貸出可能</span>
+                                    <span th:if="${unit.status == 'RESERVED'}" class="badge bg-warning text-dark">仮押さえ中 (申請中)</span>
+                                    <span th:if="${unit.status == 'IN_USE'}" class="badge bg-danger">貸出中</span>
+                                    <span th:if="${unit.status == 'DISPOSED'}" class="badge bg-secondary">廃棄・紛失</span>
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(item.equipmentUnits)}">

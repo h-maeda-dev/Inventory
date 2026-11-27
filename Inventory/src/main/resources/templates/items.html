@@ -17,7 +17,7 @@
             <form th:action="@{/items}" method="get" class="row g-3 align-items-center">
                 <div class="col-md-8">
                     <label for="keyword" class="visually-hidden">品名で検索</label>
-                    <input type="text" class="form-control" id="keyword" name="keyword" 
+                    <input type="text" class="form-control" id="keyword" name="keyword"
                            th:value="${keyword}" placeholder="品名で検索（例: モニター、ボールペン）">
                 </div>
                 <div class="col-md-4">
@@ -44,8 +44,8 @@
                     <tr th:each="item : ${itemPage.content}">
                         <td th:text="${item.id}"></td>
                         <td>
-                            <span th:if="${item.itemType.name() == 'EQUIPMENT'}" class="badge bg-info text-dark">備品</span>
-                            <span th:if="${item.itemType.name() == 'CONSUMABLE'}" class="badge bg-secondary">消耗品</span>
+                            <span th:if="${item.itemType == 'EQUIPMENT'}" class="badge bg-info text-dark">備品</span>
+                            <span th:if="${item.itemType == 'CONSUMABLE'}" class="badge bg-secondary">消耗品</span>
                         </td>
                         <td th:text="${item.category}"></td>
                         <td class="fw-bold" th:text="${item.name}"></td>
@@ -74,13 +74,13 @@
                     <span aria-hidden="true">&laquo;</span>
                 </a>
             </li>
-            
-            <li class="page-item" th:each="i : ${#numbers.sequence(0, itemPage.totalPages - 1)}" 
+
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, itemPage.totalPages - 1)}"
                 th:classappend="${i == itemPage.number} ? 'active'"
                 th:if="${i >= itemPage.number - 2 and i <= itemPage.number + 2}">
                 <a class="page-link" th:href="@{/items(page=${i}, keyword=${keyword})}" th:text="${i + 1}">1</a>
             </li>
-            
+
             <li class="page-item" th:classappend="${!itemPage.hasNext()} ? 'disabled'">
                 <a class="page-link" th:href="@{/items(page=${itemPage.number + 1}, keyword=${keyword})}" aria-label="Next">
                     <span aria-hidden="true">&raquo;</span>
@@ -93,8 +93,8 @@
             </li>
         </ul>
         <div class="text-center text-muted small mt-2">
-            全 <span th:text="${itemPage.totalElements}"></span> 件中 
-            <span th:text="${itemPage.number * itemPage.size + 1}"></span> - 
+            全 <span th:text="${itemPage.totalElements}"></span> 件中
+            <span th:text="${itemPage.number * itemPage.size + 1}"></span> -
             <span th:text="${itemPage.last ? itemPage.totalElements : (itemPage.number + 1) * itemPage.size}"></span> 件目を表示
         </div>
     </nav>

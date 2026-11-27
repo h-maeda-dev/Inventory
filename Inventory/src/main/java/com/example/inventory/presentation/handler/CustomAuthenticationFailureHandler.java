@@ -12,24 +12,16 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.stereotype.Component;
 
-import com.example.inventory.application.service.LoginAttemptService;
-
 /**
- * パスワード間違いなどでログインに失敗した際に呼び出されるカスタムハンドラー。
- * 失敗回数のカウントアップと、エラー種類に応じたリダイレクトを行います。
+ * パスワード間違いやアカウントロックでログインに失敗した際に呼び出されるカスタムハンドラー。
+ * エラー種類に応じたリダイレクトのみを行います。
+ * （ログイン失敗回数のカウントアップは AuthenticationEventListener で一元管理します）
  */
 @Component
 public class CustomAuthenticationFailureHandler implements AuthenticationFailureHandler {
 
-    private final LoginAttemptService loginAttemptService;
-
-    public CustomAuthenticationFailureHandler(LoginAttemptService loginAttemptService) {
-        this.loginAttemptService = loginAttemptService;
-    }
-
     /**
-     * 認証失敗時の処理。リクエストから社員IDを取得して失敗を記録し、
-     * 画面側へエラー状態を伝えるためのクエリパラメータを付与してリダイレクトします。
+     * 認証失敗時の処理。例外の種類に応じたクエリパラメータを付与してログイン画面へリダイレクトします。
      *
      * @param request HTTPリクエスト
      * @param response HTTPレスポンス
@@ -39,22 +31,16 @@ public class CustomAuthenticationFailureHandler implements AuthenticationFailure
      */
     @Override
     public void onAuthenticationFailure(
-            HttpServletRequest request, 
-            HttpServletResponse response, 
+            HttpServletRequest request,
+            HttpServletResponse response,
             AuthenticationException exception) throws IOException, ServletException {
-        
-        // リクエストから直接ユーザー名（社員ID）を取得して失敗を記録
-        String username = request.getParameter("username");
-        if (username != null && !username.isBlank()) {
-            loginAttemptService.loginFailed(username);
-        }
 
         // 失敗の種類に応じたリダイレクト先URLのパラメータを確定
         String redirectUrl = "/login?error=true";
         if (exception instanceof LockedException) {
             redirectUrl = "/login?error=locked";
         }
-        
+
         // HttpServletResponseを使ってリダイレクトを実行
         response.sendRedirect(request.getContextPath() + redirectUrl);
     }

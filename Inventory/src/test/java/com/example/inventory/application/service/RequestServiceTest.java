@@ -1,9 +1,13 @@
 // src/test/java/com/example/inventory/application/service/RequestServiceTest.java
 package com.example.inventory.application.service;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 
@@ -84,7 +88,7 @@ public class RequestServiceTest {
         assertEquals(EquipmentStatus.RESERVED, unit.getStatus()); // 個体が仮押さえされたか
         verify(equipmentUnitRepository, times(1)).save(unit);
         verify(requestRepository, times(1)).save(any(Request.class));
-        verify(notificationService, times(1)).sendRequestNotification(any(Request.class));
+        verify(notificationService, times(1)).sendRequestNotification(testEmployee.getDisplayName());
     }
 
     @Test
@@ -179,7 +183,7 @@ public class RequestServiceTest {
         });
         assertEquals("キャンセルできない申請です", exception.getMessage());
     }
-    
+
     @Test
     void 他人の申請をキャンセルしようとすると例外が発生すること() {
         // Arrange

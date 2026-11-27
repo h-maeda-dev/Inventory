@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import com.example.inventory.domain.model.Employee;
-import com.example.inventory.domain.model.Request;
+import com.example.inventory.domain.model.RequestStatus;
 import com.example.inventory.domain.model.Role;
 import com.example.inventory.domain.repository.EmployeeRepository;
 
@@ -20,13 +20,14 @@ import com.example.inventory.domain.repository.EmployeeRepository;
  * システム内からのメール送信を担当するサービスクラス。
  * 申請通知、承認結果、在庫アラート、期日前リマインド、督促、パスワードリセットなどの
  * 各種メールを非同期（@Async）で送信します。
+ * 別スレッド（JPAセッション外）での遅延ロード例外を防ぐため、引数にはEntityではなく必要な値のみを受け取ります。
  */
 @Service
 public class NotificationService {
     private static final Logger logger = LoggerFactory.getLogger(NotificationService.class);
     private final JavaMailSender mailSender;
     private final EmployeeRepository employeeRepository;
-    
+
     @Value("${app.base-url:http://localhost:8080}")
     private String baseUrl;
 
@@ -53,7 +54,7 @@ public class NotificationService {
             message.setText(text + "\n\n--\n備品管理システム\n" + baseUrl);
             mailSender.send(message);
         } catch (Exception e) {
-            // メール送信失敗時は業務処理（DB更新等）を止めないようログ出力のみとする
+            // 確定仕様に基づき、メール送信失敗時は業務処理（DB更新等）を止めないようログ出力のみとする
             logger.error("メール送信失敗: " + subject, e);
         }
     }
@@ -72,32 +73,34 @@ public class NotificationService {
     /**
      * 新規の申請があったことを全管理者へ通知します。
      *
-     * @param request 提出された申請情報
+     * @param employeeDisplayName 申請者の表示名
      */
     @Async
-    public void sendRequestNotification(Request request) {
+    public void sendRequestNotification(String employeeDisplayName) {
         List<String> adminEmails = getAdminEmails();
         for (String email : adminEmails) {
-            sendEmail(email, "新規申請がありました", request.getEmployee().getDisplayName() + "さんから新規申請が提出されました。");
+            sendEmail(email, "新規申請がありました", employeeDisplayName + "さんから新規申請が提出されました。");
         }
     }
 
     /**
      * 申請が承認または却下された結果を申請者へ通知します。
      *
-     * @param request 処理された申請情報
+     * @param recipientEmail 申請者のメールアドレス
+     * @param requestId 対象の申請ID
+     * @param status 処理後の申請ステータス（APPROVED または REJECTED）
      */
     @Async
-    public void sendApprovalResultNotification(Request request) {
-        String result = request.getStatus().name().equals("APPROVED") ? "承認" : "却下";
-        sendEmail(request.getEmployee().getEmail(), "申請結果のお知らせ", "あなたの申請（ID: " + request.getId() + "）が" + result + "されました。");
+    public void sendApprovalResultNotification(String recipientEmail, Long requestId, RequestStatus status) {
+        String result = status == RequestStatus.APPROVED ? "承認" : "却下";
+        sendEmail(recipientEmail, "申請結果のお知らせ", "あなたの申請（ID: " + requestId + "）が" + result + "されました。");
     }
 
     /**
-     * 消耗品の在庫が安全基準を下回った場合に全管理者へアラートを通知します。
+     * 消耗品または備品の在庫が安全基準を下回った場合に全管理者へアラートを通知します。
      *
      * @param itemName 在庫低下した品名
-     * @param currentStock 現在の在庫数
+     * @param currentStock 現在の在庫数（利用可能個体数）
      */
     @Async
     public void sendLowStockAlert(String itemName, int currentStock) {
@@ -110,21 +113,23 @@ public class NotificationService {
     /**
      * 貸出中備品の返却期限が近づいている（3営業日前）ことを申請者へリマインドします。
      *
-     * @param request 対象の貸出申請情報
+     * @param recipientEmail 申請者のメールアドレス
+     * @param requestId 対象の申請ID
      */
     @Async
-    public void sendRemindNotification(Request request) {
-        sendEmail(request.getEmployee().getEmail(), "返却期限が近づいています", "貸出中の備品（申請ID: " + request.getId() + "）の返却期限が3営業日後に迫っています。");
+    public void sendRemindNotification(String recipientEmail, Long requestId) {
+        sendEmail(recipientEmail, "返却期限が近づいています", "貸出中の備品（申請ID: " + requestId + "）の返却期限が3営業日後に迫っています。");
     }
 
     /**
      * 貸出中備品の返却期限を過ぎていることを申請者へ督促します。
      *
-     * @param request 対象の貸出申請情報
+     * @param recipientEmail 申請者のメールアドレス
+     * @param requestId 対象の申請ID
      */
     @Async
-    public void sendOverdueNotification(Request request) {
-        sendEmail(request.getEmployee().getEmail(), "【督促】返却期限を超過しています", "貸出中の備品（申請ID: " + request.getId() + "）の返却期限を過ぎています。至急ご返却ください。");
+    public void sendOverdueNotification(String recipientEmail, Long requestId) {
+        sendEmail(recipientEmail, "【督促】返却期限を超過しています", "貸出中の備品（申請ID: " + requestId + "）の返却期限を過ぎています。至急ご返却ください。");
     }
 
     /**

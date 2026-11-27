@@ -1,6 +1,6 @@
+// src/test/java/com/example/inventory/application/service/BatchServiceIntegrationTest.java
 package com.example.inventory.application.service;
 
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -15,8 +15,19 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.example.inventory.domain.model.*;
-import com.example.inventory.domain.repository.*;
+import com.example.inventory.domain.model.Employee;
+import com.example.inventory.domain.model.EquipmentStatus;
+import com.example.inventory.domain.model.EquipmentUnit;
+import com.example.inventory.domain.model.Item;
+import com.example.inventory.domain.model.ItemType;
+import com.example.inventory.domain.model.Request;
+import com.example.inventory.domain.model.RequestStatus;
+import com.example.inventory.domain.model.RequestType;
+import com.example.inventory.domain.model.Role;
+import com.example.inventory.domain.repository.EmployeeRepository;
+import com.example.inventory.domain.repository.EquipmentUnitRepository;
+import com.example.inventory.domain.repository.ItemRepository;
+import com.example.inventory.domain.repository.RequestRepository;
 
 @SpringBootTest
 @Transactional
@@ -33,6 +44,7 @@ public class BatchServiceIntegrationTest {
 
     @Test
     void データベースから取得した実際の申請状態に基づいてバッチ処理が正しく実行されること() {
+        // Arrange
         Employee emp = new Employee();
         emp.setName("テスト社員");
         emp.setEmail("test@example.com");
@@ -75,10 +87,12 @@ public class BatchServiceIntegrationTest {
         safeReq.setDueDate(today.plusDays(10).atStartOfDay());
         requestRepository.save(safeReq);
 
+        // Act
         batchService.executeDailyNotifications();
 
-        verify(notificationService, times(1)).sendOverdueNotification(argThat(r -> r.getId().equals(overdueReq.getId())));
-        verify(notificationService, never()).sendOverdueNotification(argThat(r -> r.getId().equals(safeReq.getId())));
-        verify(notificationService, never()).sendRemindNotification(argThat(r -> r.getId().equals(safeReq.getId())));
+        // Assert
+        verify(notificationService, times(1)).sendOverdueNotification(overdueReq.getEmployee().getEmail(), overdueReq.getId());
+        verify(notificationService, never()).sendOverdueNotification(safeReq.getEmployee().getEmail(), safeReq.getId());
+        verify(notificationService, never()).sendRemindNotification(safeReq.getEmployee().getEmail(), safeReq.getId());
     }
 }

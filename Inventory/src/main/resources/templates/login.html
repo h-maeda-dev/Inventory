@@ -11,21 +11,22 @@
     <div class="card shadow-sm" style="width: 100%; max-width: 400px;">
         <div class="card-body p-4">
             <h3 class="text-center mb-4">備品在庫管理システム</h3>
-            
+
             <div th:if="${param.logout}" class="alert alert-info text-center">ログアウトしました。</div>
-            
+            <div th:if="${successMessage}" class="alert alert-success text-center" th:text="${successMessage}"></div>
+
             <!-- 認証失敗メッセージ（locked以外のエラーパラメータが付与されている場合） -->
             <div th:if="${param.error != null and (param.error[0] != 'locked')}" class="alert alert-danger text-center">
                 社員IDまたはパスワードが正しくありません。
             </div>
-            
+
             <!-- ロック時のエラーメッセージ -->
             <div th:if="${param.error != null and param.error[0] == 'locked'}" class="alert alert-danger text-center">
                 パスワードを複数回間違えたため、セキュリティ保護のためにアカウントを一時的にロックしました。15分後に再度お試しください。
             </div>
-            
+
             <div th:if="${errorMessage}" class="alert alert-warning text-center" th:text="${errorMessage}"></div>
-            
+
             <form th:action="@{/login}" method="post">
                 <div class="mb-3">
                     <label for="username" class="form-label">社員ID</label>

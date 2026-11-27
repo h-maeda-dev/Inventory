@@ -1,6 +1,8 @@
 // src/main/java/com/example/inventory/presentation/controller/AdminEmployeeController.java
 package com.example.inventory.presentation.controller;
 
+import java.util.List;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,6 +15,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.inventory.application.dto.DepartmentDto;
+import com.example.inventory.application.dto.EmployeeViewDto;
 import com.example.inventory.application.service.EmployeeService;
 import com.example.inventory.domain.model.Employee;
 import com.example.inventory.presentation.form.EmployeeEditForm;
@@ -28,7 +32,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/admin/users")
 @RequiredArgsConstructor
 public class AdminEmployeeController {
-    
+
     private final EmployeeService employeeService;
 
     /**
@@ -39,12 +43,12 @@ public class AdminEmployeeController {
      */
     @GetMapping
     public String listEmployees(Model model) {
-        model.addAttribute("users", employeeService.getAllEmployees());
-        model.addAttribute("departments", employeeService.getAllDepartments());
+        model.addAttribute("users", getEmployeeViewDtos());
+        model.addAttribute("departments", getDepartmentDtos());
         model.addAttribute("employeeForm", new EmployeeForm());
         return "admin_users";
     }
-    
+
     /**
      * 指定された社員の情報を編集するフォーム画面を表示します。
      *
@@ -55,19 +59,19 @@ public class AdminEmployeeController {
     @GetMapping("/{id}/edit")
     public String editEmployeeForm(@PathVariable Long id, Model model) {
         Employee employee = employeeService.getEmployee(id);
-        
+
         EmployeeEditForm form = new EmployeeEditForm();
         form.setId(employee.getId());
         form.setName(employee.getName());
         form.setEmail(employee.getEmail());
         form.setRole(employee.getRole());
-        
+
         if (employee.getDepartment() != null) {
             form.setDepartmentId(employee.getDepartment().getId());
         }
-        
+
         model.addAttribute("employeeEditForm", form);
-        model.addAttribute("departments", employeeService.getAllDepartments());
+        model.addAttribute("departments", getDepartmentDtos());
         return "admin_user_edit";
     }
 
@@ -84,35 +88,35 @@ public class AdminEmployeeController {
      */
     @PostMapping("/{id}/edit")
     public String updateEmployee(
-            @PathVariable Long id, 
-            @Validated @ModelAttribute("employeeEditForm") EmployeeEditForm form, 
-            BindingResult result, 
-            Model model, 
+            @PathVariable Long id,
+            @Validated @ModelAttribute("employeeEditForm") EmployeeEditForm form,
+            BindingResult result,
+            Model model,
             RedirectAttributes redirectAttributes) {
-        
+
         // パス変数とフォームのIDが一致しない場合は不正アクセスとして処理
         if (!id.equals(form.getId())) {
             throw new IllegalArgumentException("不正なリクエストです");
         }
 
         if (result.hasErrors()) {
-            model.addAttribute("departments", employeeService.getAllDepartments());
+            model.addAttribute("departments", getDepartmentDtos());
             return "admin_user_edit";
         }
-        
+
         try {
             employeeService.updateEmployee(form);
             redirectAttributes.addFlashAttribute("successMessage", "社員「" + form.getName() + "」の情報を更新しました");
         } catch (DataIntegrityViolationException e) {
             // 他の社員が既に使用しているメールアドレスへの変更を検知
-            model.addAttribute("departments", employeeService.getAllDepartments());
+            model.addAttribute("departments", getDepartmentDtos());
             model.addAttribute("errorMessage", "メールアドレスが既に他の社員に登録されています");
             return "admin_user_edit";
         }
-        
+
         return "redirect:/admin/users";
     }
-    
+
     /**
      * 新規の社員アカウントを作成します。
      *
@@ -124,20 +128,20 @@ public class AdminEmployeeController {
      */
     @PostMapping
     public String createEmployee(
-            @Validated @ModelAttribute("employeeForm") EmployeeForm form, 
-            BindingResult result, 
-            Model model, 
+            @Validated @ModelAttribute("employeeForm") EmployeeForm form,
+            BindingResult result,
+            Model model,
             RedirectAttributes redirectAttributes) {
-        
+
         if (result.hasErrors()) {
-            model.addAttribute("users", employeeService.getAllEmployees());
-            model.addAttribute("departments", employeeService.getAllDepartments());
+            model.addAttribute("users", getEmployeeViewDtos());
+            model.addAttribute("departments", getDepartmentDtos());
             return "admin_users";
         }
-        
+
         // 保存時の重複エラー等はGlobalExceptionHandlerで捕捉される
         employeeService.saveEmployee(form);
-        
+
         redirectAttributes.addFlashAttribute("successMessage", "社員「" + form.getName() + "」を登録しました");
         return "redirect:/admin/users";
     }
@@ -155,11 +159,27 @@ public class AdminEmployeeController {
         String empName = employeeService.getAllEmployees().stream()
                 .filter(e -> e.getId().equals(id))
                 .findFirst().map(Employee::getName).orElse("不明な社員");
-                
+
         // 削除に伴う外部キー制約違反等はGlobalExceptionHandlerで捕捉される
         employeeService.deleteEmployee(id);
-        
+
         redirectAttributes.addFlashAttribute("successMessage", "社員「" + empName + "」を削除しました");
         return "redirect:/admin/users";
+    }
+
+    private List<EmployeeViewDto> getEmployeeViewDtos() {
+        return employeeService.getAllEmployees().stream()
+                .map(e -> new EmployeeViewDto(
+                        e.getId(),
+                        e.getDisplayName(),
+                        e.getEmail(),
+                        e.getRole().name()))
+                .toList();
+    }
+
+    private List<DepartmentDto> getDepartmentDtos() {
+        return employeeService.getAllDepartments().stream()
+                .map(d -> new DepartmentDto(d.getId(), d.getName()))
+                .toList();
     }
 }

@@ -36,7 +36,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/admin")
 @RequiredArgsConstructor
 public class AdminRequestWorkflowController {
-    
+
     private final RequestService requestService;
     private final ReasonService reasonService;
 
@@ -50,23 +50,10 @@ public class AdminRequestWorkflowController {
      */
     @GetMapping
     public String workflow(Model model) {
-        List<PendingRequestDto> dtos = requestService.getPendingRequests().stream().map(r -> {
-            // 備品と消耗品で、参照先のエンティティが異なる項目を条件分岐で取得
-            String itemName = r.getRequestType() == RequestType.BORROW ? r.getEquipmentUnit().getItem().getName() : r.getItem().getName();
-            String mgmtCode = r.getRequestType() == RequestType.BORROW ? r.getEquipmentUnit().getManagementCode() : null;
-            
-            return new PendingRequestDto(
-                r.getId(), 
-                r.getRequestedAt(), 
-                r.getEmployee().getDisplayName(),
-                r.getRequestType().name(), 
-                itemName, 
-                mgmtCode, 
-                r.getDueDate(), 
-                r.getQuantity()
-            );
-        }).toList();
-        
+        List<PendingRequestDto> dtos = requestService.getPendingRequests().stream()
+                .map(this::toPendingRequestDto)
+                .toList();
+
         model.addAttribute("pendingRequests", dtos);
         return "admin_workflow";
     }
@@ -82,7 +69,7 @@ public class AdminRequestWorkflowController {
     public String approveRequest(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         requestService.approveRequest(id);
         redirectAttributes.addFlashAttribute("successMessage", "承認しました");
-        
+
         return "redirect:/admin";
     }
 
@@ -96,37 +83,16 @@ public class AdminRequestWorkflowController {
      */
     @GetMapping("/requests/{id}/reject-confirm")
     public String rejectConfirmForm(@PathVariable Long id, Model model) {
-        Request request = requestService.getRequest(id);
-        
-        // 備品と消耗品で参照先が異なる項目を解決
-        String itemName = request.getRequestType() == RequestType.BORROW ? request.getEquipmentUnit().getItem().getName() : request.getItem().getName();
-        String mgmtCode = request.getRequestType() == RequestType.BORROW ? request.getEquipmentUnit().getManagementCode() : null;
-        
-        // 確認画面に表示するため、DTOを生成して渡す
-        PendingRequestDto dto = new PendingRequestDto(
-            request.getId(), 
-            request.getRequestedAt(), 
-            request.getEmployee().getDisplayName(),
-            request.getRequestType().name(), 
-            itemName, 
-            mgmtCode, 
-            request.getDueDate(), 
-            request.getQuantity()
-        );
-        model.addAttribute("requestDto", dto);
-        
-        // 事由マスタから、却下時に選択可能な事由のリストを取得して渡す
-        model.addAttribute("rejectReasons", reasonService.getAllRejectReasons());
-        
+        populateRejectConfirmModel(id, model);
         // 入力用の空フォームを渡す
         model.addAttribute("rejectForm", new RejectForm());
-        
+
         return "admin_reject_confirm";
     }
 
     /**
      * 確認画面から送信された却下情報を受け取り、却下処理を実行します。
-     * 入力内容（却下事由の未選択など）にエラーがある場合は、確認画面へ戻します。
+     * 入力内容（却下事由の未選択など）にエラーがある場合は、BindingResultと入力値を保持したまま確認画面へ戻します。
      *
      * @param id 却下対象の申請ID
      * @param form 選択された却下事由と補足テキスト
@@ -137,20 +103,21 @@ public class AdminRequestWorkflowController {
      */
     @PostMapping("/requests/{id}/reject")
     public String rejectRequest(
-            @PathVariable Long id, 
-            @Validated @ModelAttribute RejectForm form, 
-            BindingResult result, 
-            Model model, 
+            @PathVariable Long id,
+            @Validated @ModelAttribute("rejectForm") RejectForm form,
+            BindingResult result,
+            Model model,
             RedirectAttributes redirectAttributes) {
-        
-        // バリデーションエラー時は、必要な情報を再度モデルに詰めて確認画面を表示する
+
+        // バリデーションエラー時はフォームをnewで上書きせず、画面再表示に必要な情報のみを再設定する
         if (result.hasErrors()) {
-            return rejectConfirmForm(id, model);
+            populateRejectConfirmModel(id, model);
+            return "admin_reject_confirm";
         }
-        
+
         requestService.rejectRequest(id, form.getRejectReasonId(), form.getRejectNote());
         redirectAttributes.addFlashAttribute("successMessage", "却下しました");
-        
+
         return "redirect:/admin";
     }
 
@@ -164,31 +131,59 @@ public class AdminRequestWorkflowController {
      */
     @GetMapping("/history")
     public String history(
-            @PageableDefault(size = 15, sort = "requestedAt", direction = Sort.Direction.DESC) Pageable pageable, 
+            @PageableDefault(size = 15, sort = "requestedAt", direction = Sort.Direction.DESC) Pageable pageable,
             Model model) {
-        
+
         Page<Request> requestPage = requestService.getAllHistory(pageable);
-        
+
         // 取得したEntityのPage（ページ情報）を保持したまま、中身だけをDTOへ変換する
         Page<RequestViewDto> dtoPage = requestPage.map(r -> {
-            String itemName = r.getRequestType() == RequestType.BORROW ? r.getEquipmentUnit().getItem().getName() : r.getItem().getName();
-            String mgmtCode = r.getRequestType() == RequestType.BORROW ? r.getEquipmentUnit().getManagementCode() : null;
-            
+            String itemName = r.getRequestType() == RequestType.BORROW
+                    ? r.getEquipmentUnit().getItem().getName()
+                    : r.getItem().getName();
+            String mgmtCode = r.getRequestType() == RequestType.BORROW
+                    ? r.getEquipmentUnit().getManagementCode()
+                    : null;
+
             return new RequestViewDto(
-                r.getId(), 
-                r.getRequestType().name(), 
-                itemName, 
-                mgmtCode,
-                r.getQuantity(), 
-                r.getStatus().name(), 
-                r.getRequestedAt(), 
-                r.getDueDate(), 
-                r.getReturnedAt(),
-                r.getEmployee().getDisplayName()
-            );
+                    r.getId(),
+                    r.getRequestType().name(),
+                    itemName,
+                    mgmtCode,
+                    r.getQuantity(),
+                    r.getStatus().name(),
+                    r.getRequestedAt(),
+                    r.getDueDate(),
+                    r.getReturnedAt(),
+                    r.getEmployee().getDisplayName());
         });
-        
+
         model.addAttribute("historyPage", dtoPage);
         return "admin_history";
+    }
+
+    private void populateRejectConfirmModel(Long id, Model model) {
+        Request request = requestService.getRequest(id);
+        model.addAttribute("requestDto", toPendingRequestDto(request));
+        model.addAttribute("rejectReasons", reasonService.getAllRejectReasons());
+    }
+
+    private PendingRequestDto toPendingRequestDto(Request request) {
+        String itemName = request.getRequestType() == RequestType.BORROW
+                ? request.getEquipmentUnit().getItem().getName()
+                : request.getItem().getName();
+        String mgmtCode = request.getRequestType() == RequestType.BORROW
+                ? request.getEquipmentUnit().getManagementCode()
+                : null;
+
+        return new PendingRequestDto(
+                request.getId(),
+                request.getRequestedAt(),
+                request.getEmployee().getDisplayName(),
+                request.getRequestType().name(),
+                itemName,
+                mgmtCode,
+                request.getDueDate(),
+                request.getQuantity());
     }
 }

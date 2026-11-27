@@ -7,11 +7,12 @@ import org.springframework.security.authentication.event.AuthenticationSuccessEv
 import org.springframework.stereotype.Component;
 
 import com.example.inventory.application.service.LoginAttemptService;
+
 import lombok.RequiredArgsConstructor;
 
 /**
  * Spring Securityの内部で発生する認証イベントを監視するリスナークラス。
- * 主にログイン失敗回数の記録とアカウントロック機能のために使用します。
+ * ログイン成功時の失敗回数リセット、および認証失敗時の失敗回数カウントアップを一元管理します。
  */
 @Component
 @RequiredArgsConstructor
@@ -27,7 +28,9 @@ public class AuthenticationEventListener {
     @EventListener
     public void authenticationSuccess(AuthenticationSuccessEvent event) {
         String username = event.getAuthentication().getName();
-        loginAttemptService.loginSucceeded(username);
+        if (username != null && !username.isBlank()) {
+            loginAttemptService.loginSucceeded(username);
+        }
     }
 
     /**
@@ -38,8 +41,9 @@ public class AuthenticationEventListener {
      */
     @EventListener
     public void authenticationFailed(AuthenticationFailureBadCredentialsEvent event) {
-        // イベントオブジェクトから入力されたユーザー名（社員ID）を取得
-        String username = (String) event.getAuthentication().getPrincipal();
-        loginAttemptService.loginFailed(username);
+        String username = event.getAuthentication().getName();
+        if (username != null && !username.isBlank()) {
+            loginAttemptService.loginFailed(username);
+        }
     }
 }

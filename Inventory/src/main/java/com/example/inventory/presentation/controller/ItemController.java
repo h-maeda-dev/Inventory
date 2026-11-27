@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.inventory.application.dto.ItemDetailDto;
+import com.example.inventory.application.dto.ItemSummaryDto;
 import com.example.inventory.application.dto.UnitDto;
 import com.example.inventory.application.service.ItemService;
 import com.example.inventory.application.service.ReasonService;
@@ -31,12 +32,13 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/items")
 @RequiredArgsConstructor
 public class ItemController {
-    
+
     private final ItemService itemService;
     private final ReasonService reasonService;
 
     /**
      * 物品の検索画面（一覧）を表示します。
+     * Entityを直接Viewへ渡さず、ItemSummaryDtoへ変換したPageオブジェクトを渡します。
      *
      * @param keyword 検索キーワード（品名またはカテゴリの一部）
      * @param pageable ページネーション情報（デフォルトは1ページ10件、ID昇順）
@@ -45,14 +47,19 @@ public class ItemController {
      */
     @GetMapping
     public String listItems(
-            @RequestParam(required = false) String keyword, 
-            @PageableDefault(size = 10, sort = "id") Pageable pageable, 
+            @RequestParam(required = false) String keyword,
+            @PageableDefault(size = 10, sort = "id") Pageable pageable,
             Model model) {
-        
-        Page<Item> itemPage = itemService.searchItems(keyword, pageable);
+
+        Page<ItemSummaryDto> itemPage = itemService.searchItems(keyword, pageable)
+                .map(item -> new ItemSummaryDto(
+                        item.getId(),
+                        item.getName(),
+                        item.getCategory(),
+                        item.getItemType().name()));
         model.addAttribute("keyword", keyword);
         model.addAttribute("itemPage", itemPage);
-        
+
         return "items";
     }
 
@@ -67,21 +74,20 @@ public class ItemController {
     @GetMapping("/{id}")
     public String itemDetail(@PathVariable Long id, Model model) {
         Item item = itemService.getItem(id);
-        
+
         // 【アーキテクチャ規約】画面への直接的なEntity公開を防ぐため、貸出可能な個体をDTOリストへ変換
         List<UnitDto> unitDtos = itemService.getAvailableUnits(id).stream()
                 .map(u -> new UnitDto(u.getId(), u.getManagementCode())).toList();
-                
+
         // 品目全体の情報をDTOへ詰め替え
         ItemDetailDto dto = new ItemDetailDto(
-            item.getId(), 
-            item.getName(), 
-            item.getCategory(), 
-            item.getItemType().name(), 
-            item.getStockQuantity(), 
-            unitDtos
-        );
-        
+                item.getId(),
+                item.getName(),
+                item.getCategory(),
+                item.getItemType().name(),
+                item.getStockQuantity(),
+                unitDtos);
+
         model.addAttribute("itemDto", dto);
         // 申請時に選択させる「事由マスタ」の一覧を取得して渡す
         model.addAttribute("requestReasons", reasonService.getAllRequestReasons());
@@ -94,7 +100,7 @@ public class ItemController {
             form.setVersion(item.getVersion());
         }
         model.addAttribute("requestForm", form);
-        
+
         return "item_detail";
     }
 }

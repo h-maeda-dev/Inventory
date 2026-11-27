@@ -35,25 +35,36 @@ public class AdminReasonController {
      */
     @GetMapping
     public String listReasons(Model model) {
-        model.addAttribute("requestReasons", reasonService.getAllRequestReasons());
-        model.addAttribute("rejectReasons", reasonService.getAllRejectReasons());
-        model.addAttribute("reasonForm", new ReasonForm());
+        populateReasonLists(model);
+        model.addAttribute("requestReasonForm", new ReasonForm());
+        model.addAttribute("rejectReasonForm", new ReasonForm());
         return "admin_reasons";
     }
 
     /**
-     * 新しい申請事由を登録します。入力エラーがある場合は元の画面に戻します。
+     * 新しい申請事由を登録します。入力エラーがある場合はBindingResultを保持したまま元の画面に戻します。
+     *
+     * 【省略した安全対策】 案件Cの禁止事項（既存フォームクラスのバリデーションルール変更禁止）に従い、
+     * ReasonForm に対する最大文字数・許可文字種の検証追加は省略しています（@NotBlankのみ）。
+     * 本番運用では ReasonForm に @Size 等の文字長・文字種制限を追加してください。
      *
      * @param form 登録する申請事由
      * @param result バリデーション結果
      * @param model ビューへ渡すデータモデル
      * @param redirectAttributes リダイレクト先へのフラッシュメッセージ
-     * @return 一覧画面へのリダイレクト
+     * @return 成功時は一覧画面へリダイレクト、エラー時は元の画面を再表示
      */
     @PostMapping("/request")
-    public String addRequestReason(@Validated @ModelAttribute ReasonForm form, BindingResult result, Model model, RedirectAttributes redirectAttributes) {
+    public String addRequestReason(
+            @Validated @ModelAttribute("requestReasonForm") ReasonForm form,
+            BindingResult result,
+            Model model,
+            RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
-            return listReasons(model);
+            populateReasonLists(model);
+            // 反対側の却下事由フォーム描画用に空フォームを設定
+            model.addAttribute("rejectReasonForm", new ReasonForm());
+            return "admin_reasons";
         }
         reasonService.saveRequestReason(form.getReasonText());
         redirectAttributes.addFlashAttribute("successMessage", "申請事由「" + form.getReasonText() + "」を登録しました");
@@ -74,26 +85,37 @@ public class AdminReasonController {
         String reasonText = reasonService.getAllRequestReasons().stream()
                 .filter(r -> r.id().equals(id))
                 .findFirst().map(r -> r.reasonText()).orElse("不明な事由");
-        
+
         reasonService.deleteRequestReason(id);
         redirectAttributes.addFlashAttribute("successMessage", "申請事由「" + reasonText + "」を削除しました");
-        
+
         return "redirect:/admin/reasons";
     }
 
     /**
-     * 新しい却下事由を登録します。
+     * 新しい却下事由を登録します。入力エラーがある場合はBindingResultを保持したまま元の画面に戻します。
+     *
+     * 【省略した安全対策】 案件Cの禁止事項（既存フォームクラスのバリデーションルール変更禁止）に従い、
+     * ReasonForm に対する最大文字数・許可文字種の検証追加は省略しています（@NotBlankのみ）。
+     * 本番運用では ReasonForm に @Size 等の文字長・文字種制限を追加してください。
      *
      * @param form 登録する却下事由
      * @param result バリデーション結果
      * @param model ビューへ渡すデータモデル
      * @param redirectAttributes リダイレクト先へのフラッシュメッセージ
-     * @return 一覧画面へのリダイレクト
+     * @return 成功時は一覧画面へリダイレクト、エラー時は元の画面を再表示
      */
     @PostMapping("/reject")
-    public String addRejectReason(@Validated @ModelAttribute ReasonForm form, BindingResult result, Model model, RedirectAttributes redirectAttributes) {
+    public String addRejectReason(
+            @Validated @ModelAttribute("rejectReasonForm") ReasonForm form,
+            BindingResult result,
+            Model model,
+            RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
-            return listReasons(model);
+            populateReasonLists(model);
+            // 反対側の申請事由フォーム描画用に空フォームを設定
+            model.addAttribute("requestReasonForm", new ReasonForm());
+            return "admin_reasons";
         }
         reasonService.saveRejectReason(form.getReasonText());
         redirectAttributes.addFlashAttribute("successMessage", "却下事由「" + form.getReasonText() + "」を登録しました");
@@ -113,10 +135,15 @@ public class AdminReasonController {
         String reasonText = reasonService.getAllRejectReasons().stream()
                 .filter(r -> r.id().equals(id))
                 .findFirst().map(r -> r.reasonText()).orElse("不明な事由");
-        
+
         reasonService.deleteRejectReason(id);
         redirectAttributes.addFlashAttribute("successMessage", "却下事由「" + reasonText + "」を削除しました");
-        
+
         return "redirect:/admin/reasons";
+    }
+
+    private void populateReasonLists(Model model) {
+        model.addAttribute("requestReasons", reasonService.getAllRequestReasons());
+        model.addAttribute("rejectReasons", reasonService.getAllRejectReasons());
     }
 }

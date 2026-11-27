@@ -1,6 +1,8 @@
 // src/main/java/com/example/inventory/presentation/controller/AdminDepartmentController.java
 package com.example.inventory.presentation.controller;
 
+import java.util.List;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.inventory.application.dto.DepartmentDto;
 import com.example.inventory.application.service.DepartmentService;
 import com.example.inventory.domain.model.Department;
 import com.example.inventory.presentation.form.DepartmentForm;
@@ -26,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/admin/departments")
 @RequiredArgsConstructor
 public class AdminDepartmentController {
-    
+
     private final DepartmentService departmentService;
 
     /**
@@ -37,7 +40,7 @@ public class AdminDepartmentController {
      */
     @GetMapping
     public String listDepartments(Model model) {
-        model.addAttribute("departments", departmentService.getAllDepartments());
+        model.addAttribute("departments", getDepartmentDtos());
         model.addAttribute("departmentForm", new DepartmentForm());
         return "admin_departments";
     }
@@ -53,19 +56,19 @@ public class AdminDepartmentController {
      */
     @PostMapping
     public String addDepartment(
-            @Validated @ModelAttribute DepartmentForm form, 
-            BindingResult result, 
-            Model model, 
+            @Validated @ModelAttribute DepartmentForm form,
+            BindingResult result,
+            Model model,
             RedirectAttributes redirectAttributes) {
-        
+
         if (result.hasErrors()) {
-            model.addAttribute("departments", departmentService.getAllDepartments());
+            model.addAttribute("departments", getDepartmentDtos());
             return "admin_departments";
         }
-        
+
         // 保存時の重複エラー（一意制約違反）等はGlobalExceptionHandlerで捕捉される
         departmentService.saveDepartment(form.getName());
-        
+
         redirectAttributes.addFlashAttribute("successMessage", "部署「" + form.getName() + "」を登録しました");
         return "redirect:/admin/departments";
     }
@@ -84,11 +87,17 @@ public class AdminDepartmentController {
         String deptName = departmentService.getAllDepartments().stream()
                 .filter(d -> d.getId().equals(id))
                 .findFirst().map(Department::getName).orElse("不明な部署");
-        
+
         // 削除実行（エラー発生時はGlobalExceptionHandlerへ処理を委譲）
         departmentService.deleteDepartment(id);
-        
+
         redirectAttributes.addFlashAttribute("successMessage", "部署「" + deptName + "」を削除しました");
         return "redirect:/admin/departments";
+    }
+
+    private List<DepartmentDto> getDepartmentDtos() {
+        return departmentService.getAllDepartments().stream()
+                .map(d -> new DepartmentDto(d.getId(), d.getName()))
+                .toList();
     }
 }

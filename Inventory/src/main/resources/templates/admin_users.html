@@ -1,4 +1,4 @@
-<!-- src/main/resources/templates/admin_users.html (修正) -->
+<!-- src/main/resources/templates/admin_users.html -->
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
 <head>
@@ -68,16 +68,16 @@
                                 <td class="fw-bold" th:text="${e.displayName}"></td>
                                 <td th:text="${e.email}"></td>
                                 <td>
-                                    <span th:if="${e.role.name() == 'ADMIN'}" class="badge bg-danger">管理者</span>
-                                    <span th:if="${e.role.name() == 'USER'}" class="badge bg-secondary">一般</span>
+                                    <span th:if="${e.role == 'ADMIN'}" class="badge bg-danger">管理者</span>
+                                    <span th:if="${e.role == 'USER'}" class="badge bg-secondary">一般</span>
                                 </td>
                                 <td class="text-center">
-									<div class="d-flex justify-content-center gap-2">
-									 <!-- 追加: 編集ボタン -->
-									<a th:href="@{/admin/users/{id}/edit(id=${e.id})}" class="btn btn-sm btn-outline-primary">編集</a>
-                                    <form th:action="@{/admin/users/{id}/delete(id=${e.id})}" method="post" class="m-0">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('削除しますか？');">削除</button>
-                                    </form>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <a th:href="@{/admin/users/{id}/edit(id=${e.id})}" class="btn btn-sm btn-outline-primary">編集</a>
+                                        <form th:action="@{/admin/users/{id}/delete(id=${e.id})}" method="post" class="m-0">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('削除しますか？');">削除</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(users)}">

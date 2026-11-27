@@ -1,11 +1,15 @@
 // src/test/java/com/example/inventory/presentation/controller/RequestControllerTest.java
 package com.example.inventory.presentation.controller;
 
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,9 +24,11 @@ import com.example.inventory.application.service.RequestService;
 import com.example.inventory.domain.model.Employee;
 import com.example.inventory.domain.repository.EmployeeRepository;
 import com.example.inventory.presentation.form.RequestForm;
+import com.example.inventory.presentation.handler.CustomAuthenticationFailureHandler;
+import com.example.inventory.presentation.handler.CustomAuthenticationSuccessHandler;
 
 @WebMvcTest(RequestController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CustomAuthenticationSuccessHandler.class, CustomAuthenticationFailureHandler.class})
 public class RequestControllerTest {
 
     @Autowired

@@ -1,14 +1,19 @@
 // src/test/java/com/example/inventory/presentation/controller/AdminSecurityTest.java
 package com.example.inventory.presentation.controller;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -16,9 +21,11 @@ import com.example.inventory.SecurityConfig;
 import com.example.inventory.application.service.CustomUserDetailsService;
 import com.example.inventory.application.service.ItemService;
 import com.example.inventory.domain.repository.EmployeeRepository;
+import com.example.inventory.presentation.handler.CustomAuthenticationFailureHandler;
+import com.example.inventory.presentation.handler.CustomAuthenticationSuccessHandler;
 
 @WebMvcTest(AdminItemController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CustomAuthenticationSuccessHandler.class, CustomAuthenticationFailureHandler.class})
 public class AdminSecurityTest {
 
     @Autowired
@@ -31,7 +38,10 @@ public class AdminSecurityTest {
 
     @Test
     void 管理者権限を持つユーザーは管理者画面にアクセスできること() throws Exception {
-        // ADMIN権限を持つユーザーとしてリクエストを送信
+        // Arrange: DTO変換時の.map(...)呼び出しでNPEを防ぐため空ページを返却
+        when(itemService.searchItems(isNull(), any(Pageable.class))).thenReturn(Page.empty());
+
+        // Act & Assert: ADMIN権限を持つユーザーとしてリクエストを送信
         mockMvc.perform(get("/admin/items").with(user("99").roles("ADMIN")))
                 .andExpect(status().isOk());
     }

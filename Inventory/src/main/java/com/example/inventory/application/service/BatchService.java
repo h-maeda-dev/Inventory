@@ -39,16 +39,18 @@ public class BatchService {
 
         for (Request req : allRequests) {
             // 承認済み（貸出中）かつ備品貸出かつ返却期限が設定されているものを対象とする
-            if (req.getStatus() == RequestStatus.APPROVED && req.getRequestType() == RequestType.BORROW && req.getDueDate() != null) {
+            if (req.getStatus() == RequestStatus.APPROVED
+                    && req.getRequestType() == RequestType.BORROW
+                    && req.getDueDate() != null) {
                 LocalDate dueDate = req.getDueDate().toLocalDate();
 
                 // 督促ロジック: 現在日が返却予定日を過ぎている
                 if (today.isAfter(dueDate)) {
-                    notificationService.sendOverdueNotification(req);
-                } 
+                    notificationService.sendOverdueNotification(req.getEmployee().getEmail(), req.getId());
+                }
                 // リマインドロジック: 現在日が返却予定日の3営業日前（土日祝日を除外）と一致する
                 else if (today.equals(holidayService.calculateBusinessDaysBefore(dueDate, 3))) {
-                    notificationService.sendRemindNotification(req);
+                    notificationService.sendRemindNotification(req.getEmployee().getEmail(), req.getId());
                 }
             }
         }

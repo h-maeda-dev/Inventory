@@ -1,4 +1,4 @@
-<!-- src/main/resources/templates/admin_reset_approvals.html (新規) -->
+<!-- src/main/resources/templates/admin_reset_approvals.html -->
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
 <head>
@@ -21,8 +21,8 @@
                 <tbody>
                     <tr th:each="req : ${pendingResets}">
                         <td th:text="${#temporals.format(req.requestedAt, 'yyyy-MM-dd HH:mm')}"></td>
-                        <td th:text="${req.employee.displayName}"></td>
-                        <td th:text="${req.employee.email}"></td>
+                        <td th:text="${req.employeeDisplayName}"></td>
+                        <td th:text="${req.employeeEmail}"></td>
                         <td>
                             <form th:action="@{/admin/reset-approvals/{id}/approve(id=${req.id})}" method="post" class="m-0">
                                 <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('承認し、URL付きメールを送信しますか？');">承認（メール送信）</button>

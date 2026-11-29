@@ -14,12 +14,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+/**
+ * 備品および消耗品の品目マスタを管理するエンティティ。
+ * 在庫数、安全在庫基準値、レンタル期限設定を保持します。
+ */
 @Entity
 @Table(name = "items")
 @Getter
@@ -29,8 +32,8 @@ public class Item {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
- // unique = true を追加し、重複登録を防ぐ
+
+    // 重複登録防止のため一意制約を設定
     @Column(nullable = false, unique = true)
     private String name;
 
@@ -48,8 +51,8 @@ public class Item {
 
     @Version
     private Long version;
-    
- // 追加: レンタル期限
+
+    // レンタル期限設定（備品用）
     private Integer rentalPeriodValue;
 
     @Enumerated(EnumType.STRING)

@@ -43,10 +43,7 @@ public class AdminReasonController {
 
     /**
      * 新しい申請事由を登録します。入力エラーがある場合はBindingResultを保持したまま元の画面に戻します。
-     *
-     * 【省略した安全対策】 案件Cの禁止事項（既存フォームクラスのバリデーションルール変更禁止）に従い、
-     * ReasonForm に対する最大文字数・許可文字種の検証追加は省略しています（@NotBlankのみ）。
-     * 本番運用では ReasonForm に @Size 等の文字長・文字種制限を追加してください。
+     * ※文字長・文字種制限は今後の拡張予定。
      *
      * @param form 登録する申請事由
      * @param result バリデーション結果
@@ -94,10 +91,7 @@ public class AdminReasonController {
 
     /**
      * 新しい却下事由を登録します。入力エラーがある場合はBindingResultを保持したまま元の画面に戻します。
-     *
-     * 【省略した安全対策】 案件Cの禁止事項（既存フォームクラスのバリデーションルール変更禁止）に従い、
-     * ReasonForm に対する最大文字数・許可文字種の検証追加は省略しています（@NotBlankのみ）。
-     * 本番運用では ReasonForm に @Size 等の文字長・文字種制限を追加してください。
+     * ※文字長・文字種制限は今後の拡張予定。
      *
      * @param form 登録する却下事由
      * @param result バリデーション結果

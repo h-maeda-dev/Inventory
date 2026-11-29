@@ -26,7 +26,6 @@
                     <ul class="list-group list-group-flush">
                         <li class="list-group-item d-flex justify-content-between align-items-center" th:each="r : ${requestReasons}">
                             <span th:text="${r.reasonText}"></span>
-                            <!-- 削除ボタン追加 -->
                             <form th:action="@{/admin/reasons/request/{id}/delete(id=${r.id})}" method="post" class="m-0">
                                 <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('この申請事由を削除しますか？');">削除</button>
                             </form>
@@ -53,7 +52,6 @@
                     <ul class="list-group list-group-flush">
                         <li class="list-group-item d-flex justify-content-between align-items-center" th:each="r : ${rejectReasons}">
                             <span th:text="${r.reasonText}"></span>
-                            <!-- 削除ボタン追加 -->
                             <form th:action="@{/admin/reasons/reject/{id}/delete(id=${r.id})}" method="post" class="m-0">
                                 <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('この却下事由を削除しますか？');">削除</button>
                             </form>

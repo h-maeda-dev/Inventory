@@ -61,7 +61,7 @@
                             </div>
                         </div>
 
-                        <!-- 追加：レンタル期限設定 (備品時のみ表示) -->
+                        <!-- レンタル期限設定 (備品時のみ表示) -->
                         <div class="row mt-3" id="rentalPeriodSection" style="display: none;">
                             <div class="col-md-6 mb-3">
                                 <label for="rentalPeriodValue" class="form-label fw-bold">レンタル期限設定 <span class="text-danger">*</span></label>
@@ -72,7 +72,7 @@
                                 <label for="rentalPeriodUnit" class="form-label fw-bold">期限の単位</label>
                                 <select class="form-select" th:field="*{rentalPeriodUnit}" id="rentalPeriodUnit">
                                     <option value="WEEK">週</option>
-									<option value="MONTH">月</option>
+                                    <option value="MONTH">月</option>
                                     <option value="YEAR">年</option>
                                 </select>
                             </div>

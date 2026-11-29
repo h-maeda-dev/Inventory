@@ -1,6 +1,8 @@
+// src/test/java/com/example/inventory/domain/repository/PasswordResetRequestRepositoryTest.java
 package com.example.inventory.domain.repository;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -9,14 +11,14 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.test.context.ActiveProfiles; // ▼ 追記
+import org.springframework.test.context.ActiveProfiles;
 
 import com.example.inventory.domain.model.Department;
 import com.example.inventory.domain.model.Employee;
 import com.example.inventory.domain.model.PasswordResetRequest;
 import com.example.inventory.domain.model.Role;
 
-@ActiveProfiles("test") // ▼ 追記
+@ActiveProfiles("test")
 @DataJpaTest
 public class PasswordResetRequestRepositoryTest {
 
@@ -26,6 +28,7 @@ public class PasswordResetRequestRepositoryTest {
 
     @Test
     void 未承認の申請のみを取得できること() {
+        // Arrange（準備）
         Department dept = new Department();
         dept.setName("テスト部");
         departmentRepository.save(dept);
@@ -56,14 +59,17 @@ public class PasswordResetRequestRepositoryTest {
 
         resetRepository.saveAll(List.of(req1, req2));
 
+        // Act（実行）
         List<PasswordResetRequest> pending = resetRepository.findByIsApprovedFalse();
 
+        // Assert（検証）
         assertEquals(1, pending.size());
         assertEquals("token1", pending.get(0).getToken());
     }
 
     @Test
     void トークン文字列から申請を正しく取得できること() {
+        // Arrange（準備）
         Department dept = new Department();
         dept.setName("テスト部");
         departmentRepository.save(dept);
@@ -87,8 +93,10 @@ public class PasswordResetRequestRepositoryTest {
         req.setIsUsed(false);
         resetRepository.save(req);
 
+        // Act（実行）
         Optional<PasswordResetRequest> result = resetRepository.findByToken("target-token");
 
+        // Assert（検証）
         assertTrue(result.isPresent());
         assertEquals(emp.getId(), result.get().getEmployee().getId());
     }

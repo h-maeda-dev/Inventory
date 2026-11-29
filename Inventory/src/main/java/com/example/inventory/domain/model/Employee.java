@@ -22,6 +22,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+/**
+ * 社員アカウント情報を管理するエンティティ。
+ * 認証情報、所属部署、およびアカウントロック状態を保持します。
+ */
 @Entity
 @Table(name = "employees")
 @Getter
@@ -54,17 +58,14 @@ public class Employee {
     @ToString.Exclude
     private List<Request> requests;
 
-    // --- ここからアカウントロック用のフィールドを追加 ---
-    // 既存レコードのために columnDefinition でデフォルト値を指定
+    // アカウントロック制御用フィールド（既存レコード向けに columnDefinition でデフォルト値を指定）
     @Column(nullable = false, columnDefinition = "integer default 0")
     private int failedAttempt = 0;
 
-    // 既存レコードのために columnDefinition でデフォルト値を指定
     @Column(nullable = false, columnDefinition = "boolean default true")
     private boolean accountNonLocked = true;
 
     private LocalDateTime lockTime;
-    // --- ここまで ---
 
     /**
      * 画面・通知用の統一表示名（社員名（社員ID8桁ゼロ埋め）: 所属部署名）を返します。

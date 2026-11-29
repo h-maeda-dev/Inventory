@@ -48,9 +48,7 @@ public class AdminHolidayController {
 
     /**
      * 個別の休業日を手動で追加・上書きします。
-     * 【省略した安全対策】案件Cの仕様（既存パラメータ・バリデーションルール維持）に従い、
-     * holidayName の最大文字数・文字種・空白のみ入力のサーバー側検証は省略しています。
-     * 本番運用ではフォームクラスと Bean Validation（@NotBlank, @Size 等）による入力制限が必要です。
+     * ※休業日名称の文字長・文字種制限は今後の拡張予定。
      *
      * @param holidayDate 追加する休業日の日付
      * @param holidayName 休業日の名称
@@ -94,8 +92,7 @@ public class AdminHolidayController {
 
     /**
      * 祝日CSVファイル（内閣府提供等のフォーマット）をインポートします。
-     * 【省略した安全対策】CSVのMIMEタイプ・最大行数・列形式の厳密な事前検証は省略しています。
-     * 本番運用ではファイルサイズ上限・拡張子／内容検証・行数制限を設けてください。
+     * ※CSVのMIMEタイプ・最大行数・列形式の厳密な事前検証は今後の拡張予定。
      *
      * @param file アップロードされたCSVファイル
      * @param redirectAttributes リダイレクト先へのフラッシュメッセージ

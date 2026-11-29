@@ -30,12 +30,12 @@
                         <span class="text-muted small">品名</span><br>
                         <span class="fs-4 fw-bold" th:text="${itemDto.name}"></span>
                     </div>
-                    
+
                     <div th:if="${itemDto.itemType == 'CONSUMABLE'}" class="mb-3 p-3 bg-light rounded">
                         <span class="text-muted small">現在の在庫数</span><br>
                         <span class="fs-3 fw-bold text-primary" th:text="${itemDto.stockQuantity}"></span><span class="fs-5"> 個</span>
                     </div>
-                    
+
                     <div th:if="${itemDto.itemType == 'EQUIPMENT'}" class="mb-3 p-3 bg-light rounded">
                         <span class="text-muted small">現在貸出可能な個体数</span><br>
                         <span class="fs-3 fw-bold text-primary" th:text="${#lists.size(itemDto.availableUnits)}"></span><span class="fs-5"> 個</span>
@@ -57,7 +57,6 @@
                             <input type="hidden" th:field="*{itemId}" />
                             <input type="hidden" th:field="*{version}" />
 
-                            <!-- 事由の選択追加 -->
                             <div class="mb-4">
                                 <label for="requestReasonId" class="form-label fw-bold">申請事由 <span class="text-danger">*</span></label>
                                 <select class="form-select" th:classappend="${#fields.hasErrors('requestReasonId')} ? 'is-invalid'" id="requestReasonId" th:field="*{requestReasonId}">
@@ -66,7 +65,7 @@
                                 </select>
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('requestReasonId')}" th:errors="*{requestReasonId}"></div>
                             </div>
-                            
+
                             <div th:if="${itemDto.itemType == 'EQUIPMENT'}">
                                 <div class="mb-4">
                                     <label for="equipmentUnitId" class="form-label fw-bold">貸出希望の個体（管理番号） <span class="text-danger">*</span></label>
@@ -76,7 +75,6 @@
                                     </select>
                                     <div class="invalid-feedback" th:if="${#fields.hasErrors('equipmentUnitId')}" th:errors="*{equipmentUnitId}"></div>
                                 </div>
-                                <!-- dueDateの手動入力廃止 -->
                             </div>
 
                             <div th:if="${itemDto.itemType == 'CONSUMABLE'}" class="mb-4">
